@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Product Search App</title>
+
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f9;
+    margin: 0;
+}
+
+.container {
+    width: 90%;
+    margin: auto;
+    text-align: center;
+}
+
+h1 {
+    margin: 20px;
+}
+
+.search-box {
+    margin-bottom: 20px;
+}
+
+input {
+    padding: 10px;
+    width: 250px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+
+button {
+    padding: 10px;
+    margin-left: 10px;
+    border: none;
+    background: #007bff;
+    color: white;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #0056b3;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+}
+
+.card {
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.card h3 {
+    margin: 10px 0;
+}
+
+.no-result {
+    color: red;
+    font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+
+// Custom Hook: useLocalStorage
+function useLocalStorage(key, initialValue) {
+    const [value, setValue] = React.useState(() => {
+        const stored = localStorage.getItem(key);
+        return stored ? JSON.parse(stored) : initialValue;
+    });
+
+    React.useEffect(() => {
+        localStorage.setItem(key, JSON.stringify(value));
+    }, [key, value]);
+
+    return [value, setValue];
+}
+
+// Custom Hook: useDebounce
+function useDebounce(value, delay) {
+    const [debouncedValue, setDebouncedValue] = React.useState(value);
+
+    React.useEffect(() => {
+        const handler = setTimeout(() => {
+            setDebouncedValue(value);
+        }, delay);
+
+        return () => clearTimeout(handler);
+    }, [value, delay]);
+
+    return debouncedValue;
+}
+
+function App() {
+    const [products, setProducts] = React.useState([]);
+    const [search, setSearch] = useLocalStorage("search", "");
+
+    const debouncedSearch = useDebounce(search, 500);
+
+    // Fetch data (simulated JSON)
+    React.useEffect(() => {
+        const data = [
+            { id: 1, name: "Laptop", price: 50000 },
+            { id: 2, name: "Mobile", price: 20000 },
+            { id: 3, name: "Headphones", price: 2000 },
+            { id: 4, name: "Keyboard", price: 1500 },
+            { id: 5, name: "Mouse", price: 800 }
+        ];
+        setProducts(data);
+    }, []);
+
+    const filteredProducts = products.filter(product =>
+        product.name.toLowerCase().includes(debouncedSearch.toLowerCase())
+    );
+
+    const clearSearch = () => setSearch("");
+
+    return (
+        <div className="container">
+            <h1>Product Search</h1>
+
+            <div className="search-box">
+                <input
+                    type="text"
+                    placeholder="Search products..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                />
+                <button onClick={clearSearch}>Clear</button>
+            </div>
+
+            <div className="cards">
+                {filteredProducts.length > 0 ? (
+                    filteredProducts.map(product => (
+                        <div className="card" key={product.id}>
+                            <h3>{product.name}</h3>
+                            <p>₹ {product.price}</p>
+                        </div>
+                    ))
+                ) : (
+                    <p className="no-result">No Results Found</p>
+                )}
+            </div>
+        </div>
+    );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+
+</script>
+
+</body>
+</html>
